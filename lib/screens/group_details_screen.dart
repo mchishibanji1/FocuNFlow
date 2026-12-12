@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'messages_screen.dart';
@@ -5,6 +7,15 @@ import 'messages_screen.dart';
 class GroupDetailsScreen extends StatelessWidget {
   final String groupId;
   const GroupDetailsScreen({super.key, required this.groupId});
+
+  Future<void> _leaveGroup(BuildContext context) async {
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    await FirebaseFirestore.instance.collection('groups').doc(groupId).update({
+      'memberIds': FieldValue.arrayRemove([uid]),
+    });
+    if (context.mounted) Navigator.pop(context); // Go back to groups list
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -21,6 +32,15 @@ class GroupDetailsScreen extends StatelessWidget {
                 ),
               ),
               child: const Text('Open Messages'),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => _leaveGroup(context),
+              child: const Text('Leave Group'),
             ),
           ],
         ),

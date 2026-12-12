@@ -1,3 +1,4 @@
+import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -12,6 +13,28 @@ class RoomMapScreen extends StatefulWidget {
 class _RoomMapScreenState extends State<RoomMapScreen> {
   int _minCap = 0;
   String? _amenity;
+  bool _feedEnabled = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _initRemoteConfig();
+  }
+
+  Future<void> _initRemoteConfig() async {
+    final remoteConfig = FirebaseRemoteConfig.instance;
+    await remoteConfig.setConfigSettings(
+      RemoteConfigSettings(
+        fetchTimeout: const Duration(seconds: 10),
+        minimumFetchInterval: Duration.zero,
+      ),
+    );
+    await remoteConfig.setDefaults(const {"occupancy_feed_enabled": true});
+    await remoteConfig.fetchAndActivate();
+    setState(() {
+      _feedEnabled = remoteConfig.getBool('occupancy_feed_enabled');
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +42,18 @@ class _RoomMapScreenState extends State<RoomMapScreen> {
       appBar: AppBar(title: const Text('Room Map')),
       body: Column(
         children: [
+          if (!_feedEnabled)
+            Container(
+              width: double.infinity,
+              color: Colors.orange,
+              padding: const EdgeInsets.all(8),
+              child: const Text(
+                'Occupancy feed is currently disabled.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
+
           Padding(
             padding: const EdgeInsets.all(8),
             child: Wrap(

@@ -46,6 +46,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   .doc(widget.groupId)
                   .collection('messages')
                   .orderBy('createdAt')
+                  .orderBy(FieldPath.documentId)
                   .snapshots(),
               builder: (context, snap) {
                 if (!snap.hasData)
