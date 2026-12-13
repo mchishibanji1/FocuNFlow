@@ -3,6 +3,10 @@ service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
     function isVerified() { return signedIn() && request.auth.token.email_verified == true; }
+    function groupMember(groupId) {
+      return isVerified() && request.auth.uid in
+        get(/databases/$(db)/documents/groups/$(groupId)).data.memberIds;
+    }
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow write: if signedIn() && request.auth.uid == uid;
@@ -15,6 +19,30 @@ service cloud.firestore {
       allow read: if isVerified();
       allow create: if isVerified();
       allow update: if isVerified();
+      match /sessions/{sessionId} {
+        allow read: if groupMember(groupId);
+        allow create: if groupMember(groupId) &&
+          request.resource.data.keys().hasOnly(['ownerUid', 'title', 'start', 'end', 'revision']) &&
+          request.resource.data.ownerUid == request.auth.uid &&
+          request.resource.data.title is string &&
+          request.resource.data.title.size() > 0 &&
+          request.resource.data.title.size() <= 80 &&
+          request.resource.data.start is timestamp &&
+          request.resource.data.end is timestamp &&
+          request.resource.data.start > request.time &&
+          request.resource.data.end > request.resource.data.start &&
+          request.resource.data.revision == 1;
+      }
+      match /focus/{timerId} {
+        allow read: if groupMember(groupId);
+        allow create, update: if groupMember(groupId) && timerId == 'shared' &&
+          request.resource.data.keys().hasOnly(['running', 'remainingMs', 'updatedAt']) &&
+          request.resource.data.running is bool &&
+          request.resource.data.remainingMs is int &&
+          request.resource.data.remainingMs > 0 &&
+          request.resource.data.remainingMs <= 1500000 &&
+          request.resource.data.updatedAt == request.time;
+      }
       match /messages/{messageId} {
         allow read, write: if isVerified();
       }

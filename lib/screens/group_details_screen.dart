@@ -3,6 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'messages_screen.dart';
+import 'group_sessions_screen.dart';
+import 'shared_focus_timer_screen.dart';
 
 class GroupDetailsScreen extends StatelessWidget {
   final String groupId;
@@ -32,6 +34,20 @@ class GroupDetailsScreen extends StatelessWidget {
                 ),
               ),
               child: const Text('Open Messages'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => GroupSessionsScreen(groupId: groupId)),
+              ),
+              child: const Text('Open Sessions'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => SharedFocusTimerScreen(groupId: groupId)),
+              ),
+              child: const Text('Shared Focus Timer'),
             ),
             const SizedBox(height: 20),
             ElevatedButton(
