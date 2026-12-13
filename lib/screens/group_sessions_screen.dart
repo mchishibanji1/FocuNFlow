@@ -51,6 +51,35 @@ class _GroupSessionsScreenState extends State<GroupSessionsScreen> {
     }));
   }
 
+  Future<void> _revise(QueryDocumentSnapshot<Map<String, dynamic>> shown) async {
+    final proposal = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => _SessionProposalDialog(
+        existingTitle: shown['title'] as String,
+        existingStart: (shown['start'] as Timestamp).toDate(),
+      ),
+    );
+    if (proposal == null || !mounted) return;
+    await _run(() => _db.runTransaction((tx) async {
+      final current = (await tx.get(shown.reference)).data();
+      if (current == null ||
+          current['ownerUid'] != _uid ||
+          current['revision'] != shown['revision']) {
+        throw StateError('This proposal changed. Open the latest version.');
+      }
+      if (!(current['start'] as Timestamp).toDate().isAfter(DateTime.now())) {
+        throw StateError('A session that already started cannot be revised.');
+      }
+      if (proposal['start'] == current['start']) {
+        throw StateError('Choose a different start time.');
+      }
+      tx.update(shown.reference, {
+        ...proposal,
+        'revision': (current['revision'] as int) + 1,
+      });
+    }));
+  }
+
   Future<void> _accept(QueryDocumentSnapshot<Map<String, dynamic>> shown) async {
     await _run(() => _db.runTransaction((tx) async {
       final session = await tx.get(shown.reference);
@@ -135,36 +164,55 @@ class _GroupSessionsScreenState extends State<GroupSessionsScreen> {
   ) {
     final start = (doc['start'] as Timestamp).toDate();
     final end = (doc['end'] as Timestamp).toDate();
-    final accepted =
-        bookings?['${widget.groupId}:${doc.id}']?['revision'] == doc['revision'];
+    final priorResponse = bookings?['${widget.groupId}:${doc.id}'] as Map?;
+    final revision = doc['revision'] as int;
+    final accepted = priorResponse?['revision'] == revision;
+    final upcoming = start.isAfter(DateTime.now());
     final labels = MaterialLocalizations.of(context);
     return ListTile(
       title: Text(doc['title'] as String),
       subtitle: Text(
         '${labels.formatMediumDate(start)} · '
         '${TimeOfDay.fromDateTime(start).format(context)}–'
-        '${TimeOfDay.fromDateTime(end).format(context)}',
+        '${TimeOfDay.fromDateTime(end).format(context)}'
+        '${revision > 1 ? '\nTime updated · Revision $revision' : ''}'
+        '${priorResponse != null && !accepted ? '\nAccept the new time again.' : ''}',
       ),
-      trailing: accepted
-          ? const Text('Accepted')
-          : TextButton(
-              onPressed: _busy || !start.isAfter(DateTime.now()) ? null : () => _accept(doc),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (accepted)
+            const Text('Accepted')
+          else
+            TextButton(
+              onPressed: _busy || !upcoming ? null : () => _accept(doc),
               child: const Text('Accept'),
             ),
+          if (doc['ownerUid'] == _uid && upcoming)
+            IconButton(
+              tooltip: 'Change session time',
+              onPressed: _busy ? null : () => _revise(doc),
+              icon: const Icon(Icons.edit_calendar_outlined),
+            ),
+        ],
+      ),
     );
   }
 }
 
 class _SessionProposalDialog extends StatefulWidget {
-  const _SessionProposalDialog();
+  const _SessionProposalDialog({this.existingTitle, this.existingStart});
+
+  final String? existingTitle;
+  final DateTime? existingStart;
 
   @override
   State<_SessionProposalDialog> createState() => _SessionProposalDialogState();
 }
 
 class _SessionProposalDialogState extends State<_SessionProposalDialog> {
-  final _title = TextEditingController();
-  DateTime? _start;
+  late final _title = TextEditingController(text: widget.existingTitle);
+  late DateTime? _start = widget.existingStart;
   String? _error;
 
   @override
@@ -209,7 +257,9 @@ class _SessionProposalDialogState extends State<_SessionProposalDialog> {
   Widget build(BuildContext context) {
     final start = _start;
     return AlertDialog(
-      title: const Text('Propose a 45-minute session'),
+      title: Text(widget.existingStart == null
+          ? 'Propose a 45-minute session'
+          : 'Change session time'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -230,7 +280,7 @@ class _SessionProposalDialogState extends State<_SessionProposalDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(onPressed: _save, child: const Text('Propose')),
+        FilledButton(onPressed: _save, child: Text(widget.existingStart == null ? 'Propose' : 'Save')),
       ],
     );
   }
