@@ -89,8 +89,9 @@ class _RoomMapScreenState extends State<RoomMapScreen> {
                   .collection('rooms')
                   .snapshots(),
               builder: (context, snap) {
-                if (!snap.hasData)
+                if (!snap.hasData) {
                   return const Center(child: CircularProgressIndicator());
+                }
 
                 final docs = snap.data!.docs.where((d) {
                   final m = d.data() as Map<String, dynamic>;
