@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
+
   @override
   State<SignInScreen> createState() => _SignInScreenState();
 }
@@ -10,25 +11,67 @@ class SignInScreen extends StatefulWidget {
 class _SignInScreenState extends State<SignInScreen> {
   final _email = TextEditingController();
   final _pass = TextEditingController();
+
   String? _error;
+  bool _isLoading = false;
 
   Future<void> _signIn() async {
-    setState(() => _error = null);
+    if (_isLoading) return;
+
+    setState(() {
+      _error = null;
+      _isLoading = true;
+    });
+
     try {
       final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: _email.text.trim(),
         password: _pass.text,
       );
+
+      // Stop if the screen has been disposed.
+      if (!mounted) return;
+
       if (cred.user != null && !cred.user!.emailVerified) {
         await cred.user!.sendEmailVerification();
+
         await FirebaseAuth.instance.signOut();
-        setState(
-          () => _error = 'Verify your campus email, then sign in again.',
-        );
+
+        if (!mounted) return;
+
+        setState(() {
+          _error = 'Verify your campus email, then sign in again.';
+        });
       }
+
+      // If the email is verified, your existing authentication
+      // state listener can handle navigation to the next screen.
     } on FirebaseAuthException catch (e) {
-      setState(() => _error = e.message);
+      if (!mounted) return;
+
+      setState(() {
+        _error = e.message ?? 'Sign-in failed. Please try again.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _error = 'An unexpected error occurred. Please try again.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _pass.dispose();
+    super.dispose();
   }
 
   @override
@@ -41,6 +84,7 @@ class _SignInScreenState extends State<SignInScreen> {
           children: [
             TextField(
               controller: _email,
+              keyboardType: TextInputType.emailAddress,
               decoration: const InputDecoration(labelText: 'Campus email'),
             ),
             TextField(
@@ -49,7 +93,16 @@ class _SignInScreenState extends State<SignInScreen> {
               decoration: const InputDecoration(labelText: 'Password'),
             ),
             const SizedBox(height: 12),
-            ElevatedButton(onPressed: _signIn, child: const Text('Sign In')),
+            ElevatedButton(
+              onPressed: _isLoading ? null : _signIn,
+              child: _isLoading
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Sign In'),
+            ),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
