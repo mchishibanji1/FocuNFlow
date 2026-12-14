@@ -1,4 +1,17 @@
-# focusnflow
+# FocusNFlow - Campus Study Organizer
+**Team:** Marc Chishibanji & Rob Han
+
+## Required Submission Links
+*   **Presentation Video:** https://youtu.be/8-JApFqhC4w 
+*   **PowerPoint Deck:** (https://docs.google.com/presentation/d/1MVL9fFoGZUAo5JwVZ7C2m-EHy3ZARP350TKxKn3p0-A/edit?usp=sharing) 
+*   **Tested APK:** https://drive.google.com/file/d/1RHrBq7r62NdC1i9-RjVefnuYTOignXgG/view?usp=sharing 
+
+**Target Environment:** Android 14 (API 34) - Tested on Pixel 7 Emulator.
+
+## Installation Steps
+1. Download the `FocusNFlow_TeamFocusNFlow_FinalAPK.apk` file to an Android device.
+2. Enable "Install from Unknown Sources" in your device settings.
+3. Tap the APK file to install and run the app.# focusnflow
 
 **Georgia State University - Mobile App Development Final Project**
 *Team: Marc Chishibanji & Rob Han*

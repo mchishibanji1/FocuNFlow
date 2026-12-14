@@ -78,7 +78,7 @@ class _RoomMapScreenState extends State<RoomMapScreen> {
               children: [
                 DropdownButton<int>(
                   value: _minCap,
-                  items: const [0, 4, 6, 8]
+                  items: const [0, 5, 10, 15]
                       .map(
                         (v) =>
                             DropdownMenuItem(value: v, child: Text('Cap ≥ $v')),
